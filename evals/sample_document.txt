@@ -1,0 +1,37 @@
+Acme Cloud Support Handbook
+
+Refunds and Returns
+Customers may request a full refund within 30 days of purchase. Refunds are issued to the original payment method within five to ten business days after the returned item is received. Items marked as final sale are not eligible for a refund unless they arrive damaged.
+
+Support Hours
+The support team is available Monday to Friday, 9am to 6pm Pacific Time. Support is closed on public holidays in the United States. Urgent production incidents can be escalated at any time through the status page, even outside normal support hours.
+
+Accounts and Passwords
+Password reset links expire after 60 minutes. If a reset link has expired, request a new link from the sign-in page. For security, an account is locked for 15 minutes after 5 failed login attempts. Two-factor authentication is available through an authenticator app and by SMS text message. We recommend using an authenticator app where possible, because it does not depend on mobile signal.
+
+Shipping
+Orders over $50 qualify for free standard shipping within the United States. Orders below that threshold have a flat shipping fee shown at checkout. International shipping is available to Canada, the United Kingdom, and Australia, with delivery in 7 to 14 business days. Customs duties for international orders are the responsibility of the customer.
+
+Warranty
+Hardware products include a warranty of 2 years for parts and 1 year for labor. The warranty covers manufacturing defects under normal use. It does not cover accidental damage, water damage, or repairs carried out by an unauthorised service provider. To start a warranty claim, contact support with the serial number and proof of purchase.
+
+Privacy and Data Retention
+When an account is deleted, personal data is removed from active systems within 30 days and from backups within 90 days. Customers can export their data at any time in CSV and JSON formats from the account settings page. Export files are available for download for seven days after they are generated.
+
+API and Integrations
+The public API allows 1000 requests per hour per account. Requests above that limit return an HTTP 429 response. API keys can be created and revoked from the developer settings page. Webhooks are retried for up to 24 hours if the receiving server does not return a successful response.
+
+Reliability and Backups
+Acme Cloud targets an uptime SLA of 99.9 percent for paid plans. Backups run daily and are retained for 35 days. Customers on the Enterprise plan can request a point-in-time restore from any backup in that retention window. Planned maintenance is announced at least seven days in advance.
+
+Security
+Data is encrypted with AES-256 at rest and TLS 1.3 in transit. Access to production systems is limited to authorised staff and is logged. Acme Cloud undergoes an independent security audit every year, and the summary report is available to Enterprise customers under NDA.
+
+Billing and Subscriptions
+Invoices are payable on Net 30 terms unless a different term is stated in a signed agreement. Cancelling a subscription takes effect at the end of the current billing cycle, and access continues until that date. Annual plans can be changed to monthly billing at renewal, but not in the middle of a billing term.
+
+Onboarding and Training
+New Enterprise customers receive 3 onboarding training sessions with a customer success manager. The first session covers account setup and user roles, the second covers integrations and the API, and the third covers reporting and best practices. Recordings of each session are shared afterwards.
+
+Product and Accessibility
+The web app supports the latest two versions of Chrome, Firefox, Safari, and Edge. We aim to meet WCAG 2.2 AA accessibility standards across the product. Feature requests are reviewed monthly by the product team, and the public roadmap is updated quarterly.
