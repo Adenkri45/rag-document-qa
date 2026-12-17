@@ -9,6 +9,7 @@ Usage:
     python evals/run_eval.py
     python evals/run_eval.py --k 3 --output evals/results.json
     python evals/run_eval.py --backend faiss
+    python evals/run_eval.py --backend hybrid  # BM25 + dense, RRF fusion
     python evals/run_eval.py --generate   # needs GROQ_API_KEY
 
 The default backend is "auto": it tries the real FAISS + embedding
@@ -117,16 +118,19 @@ class FaissRetriever:
         self.chunks = chunks
         self._embed_query = embed_query
         self.store = VectorStore()
-        self.store.add(embed_chunks(chunks), chunks)
+        chunk_dicts = [{"text": c} for c in chunks]
+        self.store.add(chunk_dicts, embed_chunks(chunk_dicts))
 
     def search(self, query: str, k: int) -> list[tuple[int, float]]:
-        results = self.store.search(self._embed_query(query), k=k)
+        results = self.store.search(self._embed_query(query), top_k=k)
         ranked: list[tuple[int, float]] = []
         for item in results:
             # src/vector_store.py has changed shape before, so accept
             # (chunk, score), {"chunk": ..., "score": ...}, or a string.
             if isinstance(item, dict):
                 chunk = item.get("chunk") or item.get("text") or ""
+                if isinstance(chunk, dict):
+                    chunk = chunk.get("text", "")
                 score = float(item.get("score", 0.0))
             elif isinstance(item, (list, tuple)) and len(item) >= 2:
                 chunk, score = str(item[0]), float(item[1])
@@ -140,6 +144,23 @@ class FaissRetriever:
 def build_retriever(backend: str, chunks: list[str]):
     if backend == "tfidf":
         return TfidfRetriever(chunks)
+    if backend == "hybrid":
+        from src.hybrid_search import HybridRetriever
+
+        try:
+            dense = FaissRetriever(chunks)
+            dense_name = "faiss"
+        except Exception as exc:
+            print(
+                f"FAISS unavailable for hybrid ({exc}); "
+                "fusing BM25 with TF-IDF instead.",
+                file=sys.stderr,
+            )
+            dense = TfidfRetriever(chunks)
+            dense_name = "tfidf"
+        retriever = HybridRetriever(chunks, dense.search)
+        retriever.name = f"hybrid-bm25-{dense_name}"
+        return retriever
     try:
         return FaissRetriever(chunks)
     except Exception as exc:  # missing deps, model download, etc.
@@ -182,7 +203,7 @@ def main() -> int:
     parser.add_argument("--chunk-words", type=int, default=60)
     parser.add_argument("--overlap", type=int, default=10)
     parser.add_argument(
-        "--backend", choices=("auto", "tfidf", "faiss"), default="auto"
+        "--backend", choices=("auto", "tfidf", "faiss", "hybrid"), default="auto"
     )
     parser.add_argument(
         "--generate",
