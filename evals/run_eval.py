@@ -10,6 +10,7 @@ Usage:
     python evals/run_eval.py --k 3 --output evals/results.json
     python evals/run_eval.py --backend faiss
     python evals/run_eval.py --backend hybrid  # BM25 + dense, RRF fusion
+    python evals/run_eval.py --backend hybrid --rerank  # rerank top 10 -> top k
     python evals/run_eval.py --generate   # needs GROQ_API_KEY
 
 The default backend is "auto": it tries the real FAISS + embedding
@@ -206,6 +207,15 @@ def main() -> int:
         "--backend", choices=("auto", "tfidf", "faiss", "hybrid"), default="auto"
     )
     parser.add_argument(
+        "--rerank",
+        action="store_true",
+        help="rerank a larger candidate pool down to k (cross-encoder if "
+        "sentence-transformers is installed, lexical fallback otherwise)",
+    )
+    parser.add_argument(
+        "--pool", type=int, default=10, help="candidate pool size for --rerank"
+    )
+    parser.add_argument(
         "--generate",
         action="store_true",
         help="also generate answers (needs GROQ_API_KEY) and score them",
@@ -231,7 +241,14 @@ def main() -> int:
 
     for item in questions:
         start = time.perf_counter()
-        ranked = retriever.search(item["question"], k=args.k)
+        if args.rerank:
+            from src.reranker import rerank
+
+            pool = retriever.search(item["question"], k=max(args.pool, args.k))
+            ranked, rerank_method = rerank(item["question"], pool, chunks, k=args.k)
+        else:
+            ranked = retriever.search(item["question"], k=args.k)
+            rerank_method = None
         latency_ms = (time.perf_counter() - start) * 1000
         latencies_ms.append(latency_ms)
 
@@ -284,7 +301,8 @@ def main() -> int:
     )
 
     summary = {
-        "backend": retriever.name,
+        "backend": retriever.name + ("+rerank" if args.rerank else ""),
+        "rerank_method": rerank_method if args.rerank else None,
         "questions": len(questions),
         "chunks": len(chunks),
         "chunk_words": args.chunk_words,

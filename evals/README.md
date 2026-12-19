@@ -16,6 +16,7 @@ instead of guessed at.
 python evals/run_eval.py
 python evals/run_eval.py --k 3 --output evals/results.json
 python evals/run_eval.py --backend faiss   # real embeddings + FAISS
+python evals/run_eval.py --backend hybrid --rerank  # rerank top 10 -> top 3
 python evals/run_eval.py --generate        # also score generated answers
 ```
 
@@ -49,3 +50,11 @@ nothing. Use `--chunk-words 500` when evaluating a longer document.
 
 Baseline first, then change one thing at a time — hybrid search,
 then reranking — and re-run this same eval after each change.
+
+Results so far (TF-IDF fallback path, k=3): baseline recall@3 0.95 /
+MRR 0.875; hybrid BM25+TF-IDF 0.95 / 0.90; hybrid + rerank
+(lexical fallback, no cross-encoder installed) 0.95 / 0.90. The one
+miss, q11, is a chunk-boundary problem: the relevant sentence is
+split across two chunks, so no single chunk contains the full
+relevant phrase. Reranking cannot fix that; better chunking
+(sentence-aware splits) is the likely fix.
