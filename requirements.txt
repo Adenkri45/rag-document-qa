@@ -1,0 +1,14 @@
+# RAG Document Q&A — dependencies
+# Inferred from the imports in src/, api/ and app/ (requirements.txt was empty before this commit)
+
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+streamlit
+requests
+numpy
+PyMuPDF
+sentence-transformers
+faiss-cpu
+groq
