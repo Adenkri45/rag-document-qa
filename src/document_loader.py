@@ -1,5 +1,9 @@
+import re
+
 import fitz  # PyMuPDF
 from pathlib import Path
+
+SENTENCE_RE = re.compile(r".*?(?:[.!?]+(?=\s|$)|$)")
 
 
 def load_pdf(file_path: str) -> str:
@@ -21,37 +25,66 @@ def load_pdf(file_path: str) -> str:
     return full_text.strip()
 
 
+def split_sentences(text: str) -> list[str]:
+    return [s.strip() for s in SENTENCE_RE.findall(text.replace("\n", " ")) if s.strip()]
+
+
 def chunk_text(text: str, chunk_size: int = 500, overlap: int = 50) -> list[dict]:
     """
-    Split text into overlapping chunks.
+    Split text into sentence-aware overlapping chunks.
+
+    Pack whole sentences up to the word budget; overlap carries trailing
+    whole sentences (<= overlap words) into the next chunk. A sentence is
+    never split across chunks, so an answer sentence stays intact for
+    retrieval -- fixed-word chunking could split it across a boundary,
+    which no ranking change can recover (eval q11).
+
     Returns list of dicts with chunk text and metadata.
     """
-    words = text.split()
+    if chunk_size <= overlap:
+        raise ValueError("chunk_size must be larger than overlap")
+    sentences = split_sentences(text)
     chunks = []
-    start = 0
-    chunk_id = 0
+    current: list[str] = []
+    count = 0
+    word_pos = 0
+    chunk_start = 0
 
-    while start < len(words):
-        end = start + chunk_size
-        chunk_words = words[start:end]
-        chunk_text = " ".join(chunk_words)
-
+    def emit():
+        chunk = " ".join(current)
         chunks.append({
-            "chunk_id": chunk_id,
-            "text": chunk_text,
-            "word_count": len(chunk_words),
-            "start_word": start,
-            "end_word": end
+            "chunk_id": len(chunks),
+            "text": chunk,
+            "word_count": len(chunk.split()),
+            "start_word": chunk_start,
+            "end_word": chunk_start + len(chunk.split()),
         })
 
-        chunk_id += 1
-        start += chunk_size - overlap
-
+    for sent in sentences:
+        n = len(sent.split())
+        if current and count + n > chunk_size:
+            emit()
+            carry, carry_words = [], 0
+            for prev in reversed(current):
+                w = len(prev.split())
+                if carry_words + w > overlap:
+                    break
+                carry.insert(0, prev)
+                carry_words += w
+            chunk_start = word_pos - carry_words
+            current, count = carry, carry_words
+        if not current:
+            chunk_start = word_pos
+        current.append(sent)
+        count += n
+        word_pos += n
+    if current:
+        emit()
     return chunks
 
 
 def load_and_chunk_pdf(file_path: str, chunk_size: int = 500, overlap: int = 50) -> list[dict]:
-    """Full pipeline: PDF → text → chunks."""
+    """Full pipeline: PDF \u2192 text \u2192 chunks."""
     print(f"Loading PDF: {file_path}")
     text = load_pdf(file_path)
     print(f"Extracted {len(text.split())} words")

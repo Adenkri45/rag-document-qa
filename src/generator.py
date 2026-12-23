@@ -9,7 +9,7 @@ def generate_answer(question: str, retrieved_chunks: list[dict]) -> dict:
     # Build context from retrieved chunks
     context = ""
     for i, result in enumerate(retrieved_chunks):
-        context += f"\n[Source {i+1}]:\n{result['chunk']['text']}\n"
+        context += f"\n[{i+1}] {result['chunk']['text']}\n"
 
     # Build prompt
     prompt = f"""You are a helpful assistant that answers questions based strictly on the provided document context.
@@ -22,12 +22,13 @@ Question: {question}
 Instructions:
 - Answer based only on the context provided above
 - If the answer is not in the context, say "I couldn't find this information in the document"
-- Mention which source(s) you used in your answer
+- Cite the source for each claim inline like [1] or [2], using the numbered sources above
+- Only cite sources you actually used
 - Be concise and clear
 
 Answer:"""
 
-    client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
+    client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
     response = client.chat.completions.create(
         model="llama-3.3-70b-versatile",
@@ -40,7 +41,11 @@ Answer:"""
     return {
         "question": question,
         "answer": response.choices[0].message.content,
-        "sources": [r['chunk']['text'][:150] for r in retrieved_chunks],
+        # Numbered to match the [1]/[2] citations in the answer.
+        "sources": [
+            f"[{i+1}] {r['chunk']['text'][:150]}"
+            for i, r in enumerate(retrieved_chunks)
+        ],
         "model": response.model
     }
 
