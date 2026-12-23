@@ -58,3 +58,10 @@ miss, q11, is a chunk-boundary problem: the relevant sentence is
 split across two chunks, so no single chunk contains the full
 relevant phrase. Reranking cannot fix that; better chunking
 (sentence-aware splits) is the likely fix.
+
+Update: sentence-aware chunking (pack whole sentences up to the word
+budget, overlap carries trailing whole sentences) fixed q11 on the
+same 20 questions: hybrid + rerank recall@3 0.95 -> 1.00, MRR
+0.90 -> 0.975, 12 chunks, no misses. The sentence splitter must not
+break decimals (99.9, WCAG 2.2, TLS 1.3) -- an early version did,
+and recall dropped to 0.85.

@@ -44,8 +44,21 @@ def tokenize(text: str) -> list[str]:
     return TOKEN_RE.findall(text.lower())
 
 
+SENTENCE_RE = re.compile(r".*?(?:[.!?]+(?=\s|$)|$)")
+
+
+def split_sentences(text: str) -> list[str]:
+    return [s.strip() for s in SENTENCE_RE.findall(text.replace("\n", " ")) if s.strip()]
+
+
 def chunk_document(text: str, chunk_words: int = 60, overlap: int = 10) -> list[str]:
-    """Split text into overlapping word chunks.
+    """Split text into sentence-aware overlapping chunks.
+
+    Pack whole sentences up to the word budget; overlap carries trailing
+    whole sentences (<= overlap words) into the next chunk. A sentence is
+    never split across chunks, so an answer sentence stays intact -- the
+    fixed-word chunker split q11's answer across a boundary, which no
+    ranking change could recover.
 
     The app chunks uploaded PDFs at 500 words. The sample document is
     short, so the eval defaults to smaller chunks -- otherwise the
@@ -53,17 +66,26 @@ def chunk_document(text: str, chunk_words: int = 60, overlap: int = 10) -> list[
     meaningless. Pass --chunk-words 500 to match production chunking
     on a longer document.
     """
-    words = text.split()
     if chunk_words <= overlap:
         raise ValueError("chunk_words must be larger than overlap")
-    chunks = []
-    step = chunk_words - overlap
-    for start in range(0, len(words), step):
-        chunk = " ".join(words[start : start + chunk_words])
-        if chunk:
-            chunks.append(chunk)
-        if start + chunk_words >= len(words):
-            break
+    sentences = split_sentences(text)
+    chunks, current, count = [], [], 0
+    for sent in sentences:
+        n = len(sent.split())
+        if current and count + n > chunk_words:
+            chunks.append(" ".join(current))
+            carry, carry_words = [], 0
+            for prev in reversed(current):
+                w = len(prev.split())
+                if carry_words + w > overlap:
+                    break
+                carry.insert(0, prev)
+                carry_words += w
+            current, count = carry, carry_words
+        current.append(sent)
+        count += n
+    if current:
+        chunks.append(" ".join(current))
     return chunks
 
 
